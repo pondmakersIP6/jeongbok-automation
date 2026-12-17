@@ -1,7 +1,9 @@
+const CACHE = new Map();
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
 function parseViewNumber(text) {
   if (!text) return 0;
   const s = String(text).replace(/,/g, '').trim();
-  // Match Korean / Japanese / English magnitude units
   let m = s.match(/([0-9]+(?:\.[0-9]+)?)\s*[억億]/);
   if (m) return Math.round(parseFloat(m[1]) * 100000000);
   m = s.match(/([0-9]+(?:\.[0-9]+)?)\s*[만万]/);
@@ -14,7 +16,6 @@ function parseViewNumber(text) {
   if (m) return Math.round(parseFloat(m[1]) * 1000000);
   m = s.match(/([0-9]+(?:\.[0-9]+)?)\s*K\b/i);
   if (m) return Math.round(parseFloat(m[1]) * 1000);
-  // Explicit view count number (e.g. "913回視聴", "292556회", "1234 views")
   m = s.match(/([0-9]+)\s*(?:회|回|views?)/i);
   if (m) return parseInt(m[1], 10);
   m = s.match(/(?:조회수)\s*([0-9]+)/);
@@ -127,8 +128,39 @@ function walkRenderers(obj, out, seen) {
   }
 }
 
-async function fetchYoutubeSearch(query, sp, lang, timeoutMs = 8000) {
-  const spPart = sp ? `&sp=${sp}` : '';
+async function fetchInnerTube(query, params, hl, gl, timeoutMs = 7000) {
+  const payload = {
+    context: {
+      client: {
+        clientName: 'WEB',
+        clientVersion: '2.20250101.00.00',
+        hl,
+        gl
+      }
+    },
+    query
+  };
+  if (params) payload.params = params;
+  const r = await fetch('https://www.youtube.com/youtubei/v1/search?prettyPrint=false', {
+    method: 'POST',
+    signal: AbortSignal.timeout(timeoutMs),
+    headers: {
+      'Content-Type': 'application/json',
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      'Origin': 'https://www.youtube.com',
+      'Referer': 'https://www.youtube.com/'
+    },
+    body: JSON.stringify(payload)
+  });
+  if (!r.ok) return [];
+  const data = await r.json();
+  const out = [];
+  walkRenderers(data, out, new Set());
+  return out;
+}
+
+async function fetchHtmlFallback(query, sp, lang, timeoutMs = 6500) {
+  const spPart = sp ? `&sp=${encodeURIComponent(sp)}` : '';
   const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}${spPart}`;
   const r = await fetch(url, {
     signal: AbortSignal.timeout(timeoutMs),
@@ -155,44 +187,49 @@ async function fetchYoutubeSearch(query, sp, lang, timeoutMs = 8000) {
 export default async function handler(req, res) {
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    const query = (body.query || req.query?.q || '아이돌 캐릭터 쇼츠').trim();
+    const query = (body.query || req.query?.q || '빵빵이의 일상 쇼츠').trim();
     const region = body.region || 'KR';
     const days = Number(body.days_window || 7);
     const maxCands = Math.min(30, Math.max(6, Number(body.max_candidates || 20)));
     const preset_id = body.preset_id || 'enter_fandom';
 
-    const lang = region === 'JP' ? 'ja-JP,ja;q=0.9' : region === 'EN' ? 'en-US,en;q=0.9' : 'ko-KR,ko;q=0.9';
-    const spList = days <= 7 ? ['EgIIAw%3D%3D', 'CAMSAggD'] : days <= 31 ? ['EgIIBA%3D%3D', 'CAMSAggE'] : ['CAM%3D', ''];
+    const cacheKey = `${region}|${days}|${query}`;
+    const cached = CACHE.get(cacheKey);
+    if (cached && (Date.now() - cached.ts) < CACHE_TTL_MS) {
+      return res.status(200).json({ ...cached.payload, preset_id, cached: true });
+    }
 
-    const results = await Promise.allSettled(
-      spList.map(sp => fetchYoutubeSearch(query, sp, lang, 8000))
-    );
+    const hl = region === 'JP' ? 'ja' : region === 'EN' ? 'en' : 'ko';
+    const gl = region === 'JP' ? 'JP' : region === 'EN' ? 'US' : 'KR';
+    const lang = region === 'JP' ? 'ja-JP,ja;q=0.9' : region === 'EN' ? 'en-US,en;q=0.9' : 'ko-KR,ko;q=0.9';
+    const primaryParam = days <= 7 ? 'EgIIAw==' : days <= 31 ? 'EgIIBA==' : 'CAM=';
 
     const found = [];
     const seen = new Set();
-    for (const item of results) {
-      if (item.status === 'fulfilled' && Array.isArray(item.value)) {
-        for (const v of item.value) {
-          if (!seen.has(v.id)) {
-            seen.add(v.id);
-            found.push(v);
-          }
-        }
+    const addItems = (arr) => {
+      for (const v of arr) {
+        if (!seen.has(v.id)) { seen.add(v.id); found.push(v); }
       }
-    }
+    };
 
-    // Fallback: if strict date filter returned too few (< 3), query without sp filter
+    // 1. Primary: fast InnerTube JSON API (single call, ~0.8s)
+    try {
+      addItems(await fetchInnerTube(query, primaryParam, hl, gl, 7000));
+    } catch {}
+
+    // 2. Fallback A: if strict period returned < 5 items, expand to all-time via InnerTube
     let usedFallback = false;
-    if (found.length < 3) {
+    if (found.length < 5) {
       usedFallback = true;
       try {
-        const fb = await fetchYoutubeSearch(query, '', lang, 7000);
-        for (const v of fb) {
-          if (!seen.has(v.id)) {
-            seen.add(v.id);
-            found.push(v);
-          }
-        }
+        addItems(await fetchInnerTube(query, '', hl, gl, 7000));
+      } catch {}
+    }
+
+    // 3. Fallback B: HTML scrape only if InnerTube yielded 0
+    if (found.length === 0) {
+      try {
+        addItems(await fetchHtmlFallback(query, '', lang, 6500));
       } catch {}
     }
 
@@ -203,21 +240,28 @@ export default async function handler(req, res) {
       const recency = v.days_elapsed <= 7 ? 1.5 : (v.days_elapsed <= 14 ? 1.0 : 0.5);
       const surge_score = Math.round(((vph * 0.6 + outlier * 40) * recency) * 10) / 10;
       const days_elapsed_int = Math.max(1, Math.round(v.days_elapsed));
-      return { ...v, days_elapsed: days_elapsed_int, vph, outlier_ratio: outlier, surge_score, preset_id, region, source_plugin: 'trend.youtube.vercel' };
+      return { ...v, days_elapsed: days_elapsed_int, vph, outlier_ratio: outlier, surge_score, preset_id, region, source_plugin: 'trend.youtube.innertube' };
     });
 
     enriched.sort((a, b) => b.surge_score - a.surge_score);
 
-    res.status(200).json({
+    const payload = {
       query, preset_id, region, days_window: days,
       scanned_count: enriched.length,
       used_fallback: usedFallback,
       all_videos: enriched,
       top_videos: enriched.slice(0, 3),
       note: usedFallback
-        ? `기간 필터 결과 부족으로 전체 기간 확장 검색 완료 (${enriched.length}편)`
+        ? `기간 확장 검색 완료 (${enriched.length}편)`
         : `YouTube 실시간 검색 완료 (${enriched.length}편)`
-    });
+    };
+
+    if (enriched.length > 0) {
+      CACHE.set(cacheKey, { ts: Date.now(), payload });
+      if (CACHE.size > 60) CACHE.delete(CACHE.keys().next().value);
+    }
+
+    res.status(200).json(payload);
   } catch (e) {
     res.status(200).json({ error: String(e.message || e), scanned_count: 0, all_videos: [], top_videos: [] });
   }
