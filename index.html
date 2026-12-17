@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>정복_자동화 (IP Studio Cloud) — 캐릭터 IP 트렌드 · 스토리 · 0.5s RAW · Supabase</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #1e293b; --card: #273549; --border: #334155;
+    --text: #f1f5f9; --muted: #94a3b8;
+    --blue: #3b82f6; --purple: #8b5cf6; --green: #22c55e; --yellow: #eab308; --red: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Pretendard", "Malgun Gothic", sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 13px 24px; background: #0b1220; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 8px; }
+  .brand { font-size: 18px; font-weight: 800; }
+  .brand span { color: #a78bfa; font-weight: 600; font-size: 12px; margin-left: 8px; }
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .b-blue { background: rgba(59,130,246,.2); color: #93c5fd; }
+  .b-purple { background: rgba(139,92,246,.2); color: #c4b5fd; }
+  .b-green { background: rgba(34,197,94,.2); color: #86efac; }
+  .b-yellow { background: rgba(234,179,8,.2); color: #fde047; }
+  .b-red { background: rgba(239,68,68,.2); color: #fca5a5; }
+  nav { display: flex; gap: 8px; padding: 11px 24px; background: var(--panel); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  nav button { background: transparent; color: var(--muted); border: 1px solid transparent; padding: 8px 15px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  nav button.active { background: var(--blue); color: #fff; }
+  main { max-width: 1380px; margin: 0 auto; padding: 18px 24px 95px; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .controls, .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; background: var(--panel); padding: 13px 16px; border-radius: 13px; border: 1px solid var(--border); margin-bottom: 12px; align-items: end; }
+  .filter-bar { background: #162033; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; color: var(--muted); font-weight: 700; }
+  input, select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  input.wide { min-width: 260px; flex: 1; }
+  input[type="checkbox"] { width: 17px; height: 17px; cursor: pointer; accent-color: #8b5cf6; }
+  button.primary { background: linear-gradient(135deg, #3b82f6, #7c3aed); color: #fff; border: none; border-radius: 9px; padding: 9px 16px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  button.success { background: linear-gradient(135deg, #16a34a, #059669); color: #fff; border: none; border-radius: 9px; padding: 9px 16px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  button.secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 11px; font-size: 12px; cursor: pointer; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+  .chip { background: var(--card); border: 1px solid var(--border); color: #cbd5e1; border-radius: 999px; padding: 4px 10px; font-size: 11px; cursor: pointer; }
+  .chip:hover { border-color: #60a5fa; color: #fff; }
+  .status { font-size: 13px; color: #93c5fd; margin: 8px 0 12px; min-height: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+  .card h3 { margin: 0 0 6px; font-size: 14px; line-height: 1.4; }
+  .meta { font-size: 11px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); font-size: 13px; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+  th { background: #162033; color: #cbd5e1; font-size: 12px; }
+  tr.selected-row { background: rgba(139,92,246,.15); }
+  a { color: #60a5fa; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  img.yt-thumb { width: 120px; height: 68px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); background: #0b1220; }
+  img.frame-thumb { width: 92px; height: 148px; object-fit: contain; background: #0b1220; border-radius: 6px; border: 1px solid var(--border); }
+  .pill-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  .story-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 12px; }
+  .kv { font-size: 12px; margin: 4px 0; line-height: 1.5; }
+  .kv b { color: #cbd5e1; }
+  .sticky-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    background: rgba(11,18,32,0.96); border-top: 1px solid #334155;
+    padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .raw-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .raw-tab-btn { background: var(--card); color: #cbd5e1; border: 1px solid var(--border); padding: 7px 12px; border-radius: 9px; cursor: pointer; font-size: 12px; font-weight: 700; }
+  .raw-tab-btn.active { background: var(--purple); color: #fff; border-color: #a78bfa; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">⚡ 정복_자동화 <span>폰드메이커스 캐릭터 IP 벤치마킹 · 스토리 마이너 · 0.5s RAW (Vercel + Supabase)</span></div>
+  <div>
+    <span class="badge b-green" id="dbBadge">Supabase 연결 확인 중...</span>
+    <span class="badge b-blue">로컬 Zig 워커: 192.168.0.38:8787</span>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('trend', this)">📈 1. 트렌드 탐색 &amp; 선별 리스트</button>
+  <button onclick="showTab('story', this)">🎬 2. 스토리 마이너 (3자 만족)</button>
+  <button onclick="showTab('raw', this); loadRawFromDb()">🎞️ 3. 0.5초 RAW 보관함 (Supabase)</button>
+  <button onclick="showTab('vault', this); loadVault()">💾 4. 팀 공유 DB 보관함</button>
+</nav>
+
+<main>
+  <!-- TAB 1: TREND RADAR -->
+  <section id="tab-trend" class="tab active">
+    <div class="controls">
+      <div class="field">
+        <label>범용 IP 도메인 프리셋</label>
+        <select id="trendPreset" onchange="onPresetChange()">
+          <option value="enter_fandom">① 엔터·팬덤형 (1차 과제)</option>
+          <option value="brand_mascot">② 브랜드·마스코트형 (B2B)</option>
+          <option value="original_goods">③ 오리지널·굿즈형 (크리에이터)</option>
+          <option value="ai_surge">④ 신흥·AI 급등형 (신규 론칭)</option>
+        </select>
+      </div>
+      <div class="field" style="flex:1">
+        <label>검색어 (직접 입력 가능)</label>
+        <input id="trendQuery" class="wide" value="아이돌 캐릭터 애니메이션" />
+      </div>
+      <div class="field">
+        <label>권역/언어</label>
+        <select id="trendRegion">
+          <option value="KR">🇰🇷 한국어 (KR)</option>
+          <option value="JP">🇯🇵 일본어 (JP)</option>
+          <option value="EN">🇺🇸 영어권 (EN)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>업로드 기간</label>
+        <select id="trendDays">
+          <option value="7" selected>최근 7일</option>
+          <option value="30">최근 30일</option>
+          <option value="90">최근 90일</option>
+        </select>
+      </div>
+      <button class="primary" id="btnTrend" onclick="runTrend()">🔍 후보 스캔</button>
+    </div>
+
+    <div class="chips">
+      <span class="meta" style="font-weight:700">추천 검색 칩:</span>
+      <span class="chip" onclick="quickQuery('KR','아이돌 캐릭터 숏폼')">아이돌 캐릭터 숏폼</span>
+      <span class="chip" onclick="quickQuery('KR','빵빵이 잔망루피 마루 캐릭터')">빵빵이·잔망루피·마루</span>
+      <span class="chip" onclick="quickQuery('KR','BT21 SKZOO 공식 캐릭터')">BT21·SKZOO</span>
+      <span class="chip" onclick="quickQuery('JP','ちいかわ アニメ ショート')">🇯🇵 ちいかわ(치이카와)</span>
+      <span class="chip" onclick="quickQuery('JP','おぱんちゅうさぎ アニメ')">🇯🇵 오판츄우사기</span>
+      <span class="chip" onclick="quickQuery('EN','Chikn Nuggit character animation shorts')">🇺🇸 Chikn Nuggit</span>
+    </div>
+
+    <div class="filter-bar">
+      <div class="field">
+        <label>⏱️ 길이 필터</label>
+        <select id="fDur" onchange="applyFilters()">
+          <option value="all">전체 길이</option>
+          <option value="65" selected>쇼츠만 (≤ 65초)</option>
+          <option value="180">짧은 영상 (≤ 3분)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>👀 최소 조회수</label>
+        <input id="fMinViews" type="number" value="0" step="1000" style="width:105px" oninput="applyFilters()" />
+      </div>
+      <div class="field">
+        <label>↕️ 즉시 정렬</label>
+        <select id="fSort" onchange="applyFilters()">
+          <option value="surge">급등 점수순</option>
+          <option value="views">조회수순</option>
+          <option value="vph">VPH순</option>
+          <option value="newest">최신순</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>🔎 결과 내 포함어</label>
+        <input id="fInclude" placeholder="제목·채널 필터" style="width:140px" oninput="applyFilters()" />
+      </div>
+      <div class="field" style="flex:1; min-width:220px">
+        <label style="display:flex; align-items:center; gap:6px">
+          <input type="checkbox" id="fExcludeOn" checked onchange="applyFilters()" />
+          제외 키워드 필터 (ON/OFF · 쉼표 구분)
+        </label>
+        <input id="fExclude" value="#광고, 협찬, 만들기, 만드는 법, 강의, 튜토리얼, 강좌, how to make, tutorial" oninput="applyFilters()" />
+      </div>
+    </div>
+
+    <div class="controls" style="padding:10px 16px; background:#162033">
+      <div class="field" style="flex:1">
+        <label>➕ 외부 쇼츠 URL 직접 추가 (슬랙·유튜브 링크 붙여넣기)</label>
+        <input id="manualUrl" class="wide" placeholder="https://www.youtube.com/shorts/..." />
+      </div>
+      <button class="secondary" onclick="addManualUrl()">+ 선별 큐에 추가</button>
+    </div>
+
+    <div class="status" id="trendStatus">추천 검색 칩을 누르거나 검색어를 입력해 [후보 스캔]을 실행하세요.</div>
+    <h3 style="margin:6px 0 8px">🔥 필터 적용 기준 급등 채널 Top 3</h3>
+    <div id="trendChannels" class="grid-3"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin:14px 0 8px">
+      <h3 style="margin:0">👁️ 후보 영상 리스트업 (체크 후 Supabase 저장 또는 슬랙 복사)</h3>
+      <span class="meta" id="filterCountLabel">표시 0 / 전체 0편</span>
+    </div>
+    <div id="trendVideos"></div>
+  </section>
+
+  <!-- TAB 2: STORY MINER -->
+  <section id="tab-story" class="tab">
+    <div class="controls">
+      <div class="field" style="flex:1">
+        <label>아티스트 · 소속사 · 키워드 (공개정보 RSS 검색)</label>
+        <input id="storyQuery" class="wide" value="폰드메이커스 굿덕 터치드 유다빈밴드 롤링쿼츠 팬덤" />
+      </div>
+      <button class="primary" id="btnStory" onclick="runStory()">공개 스토리 소스 추출</button>
+      <button class="success" id="btnSaveStories" onclick="saveStoriesToDb()" disabled>💾 통과 카드 Supabase 저장</button>
+    </div>
+    <div class="status" id="storyStatus">공개 보도자료·뉴스 RSS에서 팬덤·소속사·아티스트 3자 만족 소스를 필터링합니다.</div>
+    <div id="storyCards" class="story-box"></div>
+  </section>
+
+  <!-- TAB 3: 0.5s RAW VIEWER FROM SUPABASE -->
+  <section id="tab-raw" class="tab">
+    <div class="status" id="rawStatus">Supabase DB에 저장된 0.5초 RAW 분해 데이터를 불러오는 중...</div>
+    <div class="raw-tabs" id="rawVideoTabs"></div>
+    <div id="rawSummary" style="margin-bottom:12px"></div>
+    <div id="rawTable"></div>
+  </section>
+
+  <!-- TAB 4: SHARED TEAM VAULT IN SUPABASE -->
+  <section id="tab-vault" class="tab">
+    <div class="controls" style="justify-content:space-between">
+      <div>
+        <h3 style="margin:0 0 4px">💾 Supabase 팀 공유 보관함 (선별 트렌드 · 5-Layer 메모 · 스토리 카드)</h3>
+        <div class="meta">팀원 누구나 어디서나 선별한 영상과 5-Layer 인사이트를 실시간 조회·업데이트합니다.</div>
+      </div>
+      <button class="primary" onclick="loadVault()">🔄 새로고침</button>
+    </div>
+    <h3 style="margin:10px 0 8px">📌 저장된 벤치마킹 영상 리스트</h3>
+    <div id="vaultTrends" style="margin-bottom:20px"></div>
+    <h3 style="margin:10px 0 8px">🎬 저장된 3자 만족 스토리 소스</h3>
+    <div id="vaultStories" class="story-box"></div>
+  </section>
+</main>
+
+<div class="sticky-bar">
+  <div>
+    <span class="badge b-purple" id="selCountBadge">선택됨: 0편</span>
+    <span class="meta" id="selPreview" style="margin-left:8px">리스트에서 체크박스로 영상을 선택하세요.</span>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap">
+    <button class="secondary" onclick="clearSelection()">초기화</button>
+    <button class="secondary" onclick="copySlackSummary()">📋 슬랙 공유 복사</button>
+    <button class="success" onclick="saveSelectedToDb()">💾 선택한 영상 Supabase DB 저장</button>
+  </div>
+</div>
+
+<script>
+const SB_URL = 'https://vbduzvnxhmljlvuwayky.supabase.co';
+const SB_KEY = 'sb_publishable_ObtEbQ7ehBM9-9KzUT5WKg_NLEPi7SA';
+
+const PRESET_QUERIES = {
+  enter_fandom: '아이돌 캐릭터 애니메이션',
+  brand_mascot: '잔망루피 벨리곰 춘식이 캐릭터',
+  original_goods: '캐릭터 애니메이션 쇼츠',
+  ai_surge: '귀여운 캐릭터 쇼츠 애니메이션'
+};
+
+let ALL_VIDEOS = [];
+let FILTERED_VIDEOS = [];
+let SELECTED = new Map();
+let LAST_STORIES = [];
+let RAW_VIDEOS = [];
+let ACTIVE_RAW_VID = null;
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function showTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+function onPresetChange() {
+  const k = document.getElementById('trendPreset').value;
+  if (PRESET_QUERIES[k]) document.getElementById('trendQuery').value = PRESET_QUERIES[k];
+}
+function quickQuery(region, q) {
+  document.getElementById('trendRegion').value = region;
+  document.getElementById('trendQuery').value = q;
+  runTrend();
+}
+
+async function sbFetch(path, opts = {}) {
+  const headers = {
+    apikey: SB_KEY,
+    Authorization: `Bearer ${SB_KEY}`,
+    'Content-Type': 'application/json',
+    ...(opts.headers || {})
+  };
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, { ...opts, headers });
+  if (!r.ok) throw new Error(`Supabase ${r.status}: ${await r.text()}`);
+  const txt = await r.text();
+  return txt ? JSON.parse(txt) : null;
+}
+
+async function checkDb() {
+  try {
+    const vids = await sbFetch('raw_videos?select=video_id');
+    document.getElementById('dbBadge').textContent = `Supabase 연결됨 · RAW ${vids.length}편 보관`;
+  } catch (e) {
+    document.getElementById('dbBadge').textContent = 'Supabase 연결 확인 필요';
+  }
+}
+
+async function runTrend() {
+  const btn = document.getElementById('btnTrend');
+  const st = document.getElementById('trendStatus');
+  btn.disabled = true;
+  st.textContent = '⏳ YouTube 실시간 검색 및 지표 수집 중...';
+  try {
+    const r = await fetch('/api/trend', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        preset_id: document.getElementById('trendPreset').value,
+        region: document.getElementById('trendRegion').value,
+        query: document.getElementById('trendQuery').value,
+        days_window: Number(document.getElementById('trendDays').value || 7),
+        max_candidates: 20
+      })
+    });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    const manuals = ALL_VIDEOS.filter(v => v.source_plugin === 'manual');
+    const scanned = d.all_videos || [];
+    const seen = new Set(manuals.map(m => m.id));
+    ALL_VIDEOS = [...manuals, ...scanned.filter(v => !seen.has(v.id))];
+    st.textContent = `✅ 총 ${scanned.length}편 스캔 완료 (${d.region}) — 실시간 필터로 추려서 체크 후 Supabase에 저장하세요!`;
+    applyFilters();
+  } catch (e) { st.textContent = '❌ 오류: ' + e.message; }
+  finally { btn.disabled = false; }
+}
+
+function addManualUrl() {
+  const inp = document.getElementById('manualUrl');
+  const raw = inp.value.trim();
+  if (!raw) return;
+  const m = raw.match(/(?:shorts\/|v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  const id = m ? m[1] : 'manual_' + Date.now();
+  const url = m ? `https://www.youtube.com/shorts/${id}` : raw;
+  const item = {
+    id, title: `[수동 추가] ${url}`, channel: '직접 추가', channel_url: '', url,
+    upload_date: '직접입력', days_elapsed: 1, views: 0, subscribers: 0, duration_sec: 30,
+    vph: 0, outlier_ratio: 0, surge_score: 99999, preset_id: 'manual', region: 'KR', source_plugin: 'manual'
+  };
+  if (!ALL_VIDEOS.some(v => v.id === id)) ALL_VIDEOS.unshift(item);
+  SELECTED.set(id, item);
+  inp.value = '';
+  applyFilters();
+  updateStickyBar();
+}
+
+function applyFilters() {
+  const durMax = document.getElementById('fDur').value;
+  const minViews = Number(document.getElementById('fMinViews').value || 0);
+  const sortKey = document.getElementById('fSort').value;
+  const inc = document.getElementById('fInclude').value.trim().toLowerCase();
+  const excOn = document.getElementById('fExcludeOn').checked;
+  const excTerms = excOn ? document.getElementById('fExclude').value.split(',').map(x => x.trim().toLowerCase()).filter(Boolean) : [];
+
+  FILTERED_VIDEOS = ALL_VIDEOS.filter(v => {
+    if (v.source_plugin === 'manual') return true;
+    if (durMax !== 'all' && v.duration_sec > Number(durMax)) return false;
+    if (v.views < minViews) return false;
+    const hay = `${v.title} ${v.channel}`.toLowerCase();
+    if (inc && !hay.includes(inc)) return false;
+    if (excTerms.some(t => hay.includes(t))) return false;
+    return true;
+  });
+
+  FILTERED_VIDEOS.sort((a, b) => {
+    if (a.source_plugin === 'manual' && b.source_plugin !== 'manual') return -1;
+    if (b.source_plugin === 'manual' && a.source_plugin !== 'manual') return 1;
+    if (sortKey === 'views') return b.views - a.views;
+    if (sortKey === 'vph') return b.vph - a.vph;
+    if (sortKey === 'newest') return a.days_elapsed - b.days_elapsed;
+    return b.surge_score - a.surge_score;
+  });
+
+  document.getElementById('filterCountLabel').textContent = `필터 통과 ${FILTERED_VIDEOS.length}편 / 전체 ${ALL_VIDEOS.length}편`;
+  renderChannels();
+  renderTable();
+}
+
+function renderChannels() {
+  const map = new Map();
+  for (const v of FILTERED_VIDEOS) {
+    if (v.source_plugin === 'manual') continue;
+    if (!map.has(v.channel)) map.set(v.channel, { channel: v.channel, channel_url: v.channel_url, count: 1, views: v.views, bestScore: v.surge_score, topTitle: v.title, topUrl: v.url });
+    else {
+      const c = map.get(v.channel);
+      c.count++; c.views += v.views;
+      if (v.surge_score > c.bestScore) { c.bestScore = v.surge_score; c.topTitle = v.title; c.topUrl = v.url; }
+    }
+  }
+  const topCh = Array.from(map.values()).sort((a, b) => b.bestScore - a.bestScore).slice(0, 3);
+  document.getElementById('trendChannels').innerHTML = topCh.length ? topCh.map((c, i) => `
+    <div class="card">
+      <div class="pill-row"><span class="badge b-purple">급등 채널 #${i+1}</span><span class="badge b-green">점수 ${Math.round(c.bestScore)}</span></div>
+      <h3><a href="${esc(c.channel_url || c.topUrl)}" target="_blank">${esc(c.channel)}</a></h3>
+      <div class="meta">표본 ${c.count}편 · 합산 ${c.views.toLocaleString()}회</div>
+      <div class="kv"><b>대표작:</b> <a href="${esc(c.topUrl)}" target="_blank">${esc(c.topTitle)}</a></div>
+    </div>`).join('') : '<div class="meta">필터 조건에 맞는 채널이 없습니다.</div>';
+}
+
+function renderTable() {
+  if (!FILTERED_VIDEOS.length) {
+    document.getElementById('trendVideos').innerHTML = '<div class="card meta">표시할 영상이 없습니다. 상단 필터를 조정해 보세요.</div>';
+    return;
+  }
+  const allChecked = FILTERED_VIDEOS.every(v => SELECTED.has(v.id));
+  document.getElementById('trendVideos').innerHTML = `
+    <table>
+      <thead><tr>
+        <th style="width:36px"><input type="checkbox" ${allChecked ? 'checked' : ''} onchange="toggleAll(this.checked)" /></th>
+        <th style="width:130px">썸네일</th>
+        <th>영상 제목 / 채널 / 원본 링크</th>
+        <th style="width:95px">업로드·길이</th>
+        <th style="width:115px">조회수·급등</th>
+      </tr></thead>
+      <tbody>${FILTERED_VIDEOS.map(v => {
+        const isSel = SELECTED.has(v.id);
+        const thumb = v.id.length === 11 ? `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg` : '';
+        return `<tr class="${isSel ? 'selected-row' : ''}">
+          <td><input type="checkbox" ${isSel ? 'checked' : ''} onchange="toggleSel('${esc(v.id)}', this.checked)" /></td>
+          <td>${thumb ? `<a href="${esc(v.url)}" target="_blank"><img class="yt-thumb" src="${thumb}" loading="lazy"/></a>` : '<span class="badge b-blue">수동</span>'}</td>
+          <td><a href="${esc(v.url)}" target="_blank"><b>${esc(v.title)}</b></a><br/><span class="meta">${esc(v.channel)} · <code>${esc(v.url)}</code></span></td>
+          <td>${esc(v.upload_date)}<br/><span class="badge ${v.duration_sec<=65?'b-green':'b-yellow'}">${v.duration_sec}초</span></td>
+          <td><b>${v.views.toLocaleString()}</b>회<br/><span class="badge b-blue">${v.vph}/h</span> <span class="badge b-green">${v.surge_score}</span></td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>`;
+}
+
+function toggleSel(id, checked) {
+  const v = ALL_VIDEOS.find(x => x.id === id);
+  if (checked && v) SELECTED.set(id, v); else SELECTED.delete(id);
+  renderTable(); updateStickyBar();
+}
+function toggleAll(checked) {
+  for (const v of FILTERED_VIDEOS) { if (checked) SELECTED.set(v.id, v); else SELECTED.delete(v.id); }
+  renderTable(); updateStickyBar();
+}
+function clearSelection() { SELECTED.clear(); renderTable(); updateStickyBar(); }
+function updateStickyBar() {
+  const arr = Array.from(SELECTED.values());
+  document.getElementById('selCountBadge').textContent = `선택됨: ${arr.length}편`;
+  document.getElementById('selPreview').textContent = arr.length ? arr.slice(0,3).map(v => v.title.slice(0,18)).join(' | ') : '리스트에서 체크박스로 영상을 선택하세요.';
+}
+
+async function copySlackSummary() {
+  const list = SELECTED.size ? Array.from(SELECTED.values()) : FILTERED_VIDEOS.slice(0, 3);
+  if (!list.length) return alert('복사할 영상이 없습니다.');
+  const q = document.getElementById('trendQuery').value;
+  const lines = [`[캐릭터 IP 급등 벤치마킹 선별 — ${q}]`, '', ...list.map((v,i) => `${i+1}. ${v.title}\n   • ${v.channel} | ${v.views.toLocaleString()}회 | ${v.duration_sec}초 | ${v.upload_date}\n   • ${v.url}`)];
+  await navigator.clipboard.writeText(lines.join('\n'));
+  document.getElementById('trendStatus').textContent = `📋 ${list.length}편 슬랙 공유용 텍스트 복사 완료!`;
+}
+
+async function saveSelectedToDb() {
+  const arr = Array.from(SELECTED.values());
+  if (!arr.length) return alert('저장할 영상을 먼저 체크해 주세요!');
+  const q = document.getElementById('trendQuery').value;
+  const rows = arr.map(v => ({
+    video_id: v.id, title: v.title, channel: v.channel, channel_url: v.channel_url || '',
+    url: v.url, upload_date: v.upload_date || '', days_elapsed: v.days_elapsed || 1,
+    views: v.views || 0, subscribers: v.subscribers || 0, duration_sec: v.duration_sec || 0,
+    vph: v.vph || 0, outlier_ratio: v.outlier_ratio || 0, surge_score: v.surge_score || 0,
+    preset_id: v.preset_id || 'enter_fandom', region: v.region || 'KR', query: q, selected: true
+  }));
+  try {
+    await sbFetch('trend_items?on_conflict=video_id', {
+      method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(rows)
+    });
+    document.getElementById('trendStatus').textContent = `✅ ${rows.length}편을 Supabase DB(trend_items)에 영구 저장했습니다! (4번 탭에서 팀원 공유 가능)`;
+  } catch (e) { alert('DB 저장 실패: ' + e.message); }
+}
+
+async function runStory() {
+  const btn = document.getElementById('btnStory');
+  const st = document.getElementById('storyStatus');
+  btn.disabled = true; st.textContent = '⏳ 공개 뉴스/보도자료 RSS 파싱 및 3자 만족 필터링 중...';
+  try {
+    const r = await fetch('/api/story', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ query: document.getElementById('storyQuery').value })
+    });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    LAST_STORIES = d.cards || [];
+    document.getElementById('btnSaveStories').disabled = !LAST_STORIES.length;
+    st.textContent = `✅ 총 ${d.total_found}건 분석 완료 — 통과(safe): ${d.safe_count} | 주의: ${d.caution_count} | 차단: ${d.blocked_count}`;
+    renderStoryCards('storyCards', LAST_STORIES);
+  } catch (e) { st.textContent = '❌ 오류: ' + e.message; }
+  finally { btn.disabled = false; }
+}
+
+function renderStoryCards(elId, cards) {
+  document.getElementById(elId).innerHTML = cards.map(c => {
+    const cls = c.risk_level === 'safe' ? 'b-green' : (c.risk_level === 'caution' ? 'b-yellow' : 'b-red');
+    return `<div class="card">
+      <div class="pill-row"><span class="badge ${cls}">${esc((c.risk_level||'safe').toUpperCase())}</span><span class="badge b-purple">${esc(c.monetize_tag)}</span><span class="badge b-blue">${esc(c.source)}</span></div>
+      <h3><a href="${esc(c.url)}" target="_blank">${esc(c.title)}</a></h3>
+      <div class="meta">${esc(c.pub_date)} · ${esc(c.risk_reason)}</div>
+      <div class="kv"><b>🎯 0-3초 훅:</b> ${esc(c.hook_3s_idea)}</div>
+      <div class="kv"><b>💜 팬덤:</b> ${esc(c.fandom_value)}</div>
+      <div class="kv"><b>🏢 소속사:</b> ${esc(c.agency_value)}</div>
+      <div class="kv"><b>🎤 아티스트:</b> ${esc(c.artist_value)}</div>
+    </div>`;
+  }).join('');
+}
+
+async function saveStoriesToDb() {
+  const safeCards = LAST_STORIES.filter(c => c.risk_level !== 'blocked');
+  if (!safeCards.length) return;
+  try {
+    await sbFetch('story_cards?on_conflict=url', {
+      method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(safeCards)
+    });
+    document.getElementById('storyStatus').textContent = `✅ 안전 통과 스토리 ${safeCards.length}건을 Supabase DB에 저장했습니다!`;
+  } catch (e) { alert('저장 실패: ' + e.message); }
+}
+
+async function loadRawFromDb() {
+  const st = document.getElementById('rawStatus');
+  st.textContent = '⏳ Supabase에서 0.5초 RAW 영상 목록을 불러오는 중...';
+  try {
+    RAW_VIDEOS = await sbFetch('raw_videos?select=*&order=code.asc');
+    if (!RAW_VIDEOS.length) { st.textContent = '저장된 0.5초 RAW 영상이 없습니다.'; return; }
+    st.textContent = `✅ 총 ${RAW_VIDEOS.length}편의 0.5초 RAW 분석 데이터 로드 완료 (Supabase DB 실시간 연동)`;
+    if (!ACTIVE_RAW_VID) ACTIVE_RAW_VID = RAW_VIDEOS[0].video_id;
+    renderRawTabs();
+    await loadRawFrames(ACTIVE_RAW_VID);
+  } catch (e) { st.textContent = '❌ DB 로드 실패: ' + e.message; }
+}
+
+function renderRawTabs() {
+  document.getElementById('rawVideoTabs').innerHTML = RAW_VIDEOS.map(v => `
+    <button class="raw-tab-btn ${v.video_id === ACTIVE_RAW_VID ? 'active' : ''}" onclick="ACTIVE_RAW_VID='${esc(v.video_id)}'; renderRawTabs(); loadRawFrames('${esc(v.video_id)}')">
+      ${esc(v.code || v.video_id)} · ${esc(v.group_label || v.title.slice(0,16))} (${v.frame_count}장)
+    </button>`).join('');
+}
+
+async function loadRawFrames(vid) {
+  const v = RAW_VIDEOS.find(x => x.video_id === vid);
+  if (!v) return;
+  document.getElementById('rawSummary').innerHTML = `
+    <div class="card">
+      <div class="pill-row">
+        <span class="badge b-purple">${esc(v.group_label)}</span>
+        <span class="badge b-blue">${esc(v.upload_date)}</span>
+        <span class="badge b-green">${Number(v.views).toLocaleString()}회 (${v.views_per_day}/일)</span>
+        <span class="badge b-yellow">${v.duration_sec}s · ${v.frame_count}장</span>
+      </div>
+      <h3><a href="${esc(v.url)}" target="_blank">${esc(v.title)}</a></h3>
+      <div class="kv"><b>장면 요약:</b> ${esc(v.scene_desc)}</div>
+      <div class="kv"><b>자막 출처:</b> ${esc(v.sub_source)} ${v.sheet_url ? `· <a href="${esc(v.sheet_url)}" target="_blank"><b>📊 구글 시트 원본 열기 →</b></a>` : ''}</div>
+    </div>`;
+  const frames = await sbFetch(`raw_frames?video_id=eq.${encodeURIComponent(vid)}&order=frame_no.asc`);
+  document.getElementById('rawTable').innerHTML = `
+    <table>
+      <thead><tr><th>#</th><th>시간</th><th>0.5초 캡처</th><th>스크립트 원문</th><th>한국어/오디오</th><th>SponsorBlock</th><th>컷 전환</th></tr></thead>
+      <tbody>${frames.map(f => `
+        <tr>
+          <td>${f.frame_no}</td>
+          <td><b>${esc(f.time_label)}</b><br/><span class="meta">${esc(f.interval_label)}</span></td>
+          <td>${f.image_url ? `<img class="frame-thumb" src="${esc(f.image_url)}" loading="lazy" />` : '-'}</td>
+          <td>${esc(f.script_orig)}</td>
+          <td>${esc(f.script_ko)}</td>
+          <td>${esc(f.sponsorblock)}</td>
+          <td>${esc(f.cut_change)}</td>
+        </tr>`).join('')}</tbody>
+    </table>`;
+}
+
+async function loadVault() {
+  try {
+    const [trends, stories] = await Promise.all([
+      sbFetch('trend_items?select=*&order=created_at.desc&limit=50'),
+      sbFetch('story_cards?select=*&order=created_at.desc&limit=30')
+    ]);
+    document.getElementById('vaultTrends').innerHTML = trends.length ? `
+      <table>
+        <thead><tr><th>썸네일</th><th>제목 / 채널 / 링크</th><th>조회수·급등</th><th>5-Layer 메모 (Enter 저장)</th></tr></thead>
+        <tbody>${trends.map(t => `
+          <tr>
+            <td>${t.video_id.length===11?`<img class="yt-thumb" src="https://i.ytimg.com/vi/${t.video_id}/hqdefault.jpg"/>`:'-'}</td>
+            <td><a href="${esc(t.url)}" target="_blank"><b>${esc(t.title)}</b></a><br/><span class="meta">${esc(t.channel)} · ${esc(t.upload_date)} · ${t.duration_sec}s</span></td>
+            <td><b>${Number(t.views).toLocaleString()}</b>회<br/><span class="badge b-green">점수 ${t.surge_score}</span></td>
+            <td><input style="width:100%" value="${esc(t.memo||'')}" placeholder="훅/컷/트리거 메모 입력 후 Enter" onkeydown="if(event.key==='Enter') saveMemo('${esc(t.video_id)}', this.value)" /></td>
+          </tr>`).join('')}</tbody>
+      </table>` : '<div class="card meta">아직 저장된 벤치마킹 영상이 없습니다. 1번 탭에서 체크 후 [Supabase DB 저장]을 눌러보세요!</div>';
+    renderStoryCards('vaultStories', stories.length ? stories : []);
+  } catch (e) { alert('보관함 로드 실패: ' + e.message); }
+}
+
+async function saveMemo(vid, memo) {
+  await sbFetch(`trend_items?video_id=eq.${encodeURIComponent(vid)}`, {
+    method: 'PATCH', body: JSON.stringify({ memo })
+  });
+  alert('메모가 Supabase에 저장되었습니다!');
+}
+
+checkDb();
+</script>
+</body>
+</html>
