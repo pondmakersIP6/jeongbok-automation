@@ -99,7 +99,7 @@
       </div>
       <div class="field" style="flex:1">
         <label>검색어 (직접 입력 가능)</label>
-        <input id="trendQuery" class="wide" value="아이돌 캐릭터 애니메이션" />
+        <input id="trendQuery" class="wide" value="아이돌 캐릭터 쇼츠" />
       </div>
       <div class="field">
         <label>권역/언어</label>
@@ -122,12 +122,13 @@
 
     <div class="chips">
       <span class="meta" style="font-weight:700">추천 검색 칩:</span>
-      <span class="chip" onclick="quickQuery('KR','아이돌 캐릭터 숏폼')">아이돌 캐릭터 숏폼</span>
-      <span class="chip" onclick="quickQuery('KR','빵빵이 잔망루피 마루 캐릭터')">빵빵이·잔망루피·마루</span>
-      <span class="chip" onclick="quickQuery('KR','BT21 SKZOO 공식 캐릭터')">BT21·SKZOO</span>
-      <span class="chip" onclick="quickQuery('JP','ちいかわ アニメ ショート')">🇯🇵 ちいかわ(치이카와)</span>
-      <span class="chip" onclick="quickQuery('JP','おぱんちゅうさぎ アニメ')">🇯🇵 오판츄우사기</span>
-      <span class="chip" onclick="quickQuery('EN','Chikn Nuggit character animation shorts')">🇺🇸 Chikn Nuggit</span>
+      <span class="chip" onclick="quickQuery('KR','아이돌 캐릭터 쇼츠')">아이돌 캐릭터 쇼츠</span>
+      <span class="chip" onclick="quickQuery('KR','빵빵이의 일상 쇼츠')">빵빵이의 일상</span>
+      <span class="chip" onclick="quickQuery('KR','잔망루피 쇼츠')">잔망루피</span>
+      <span class="chip" onclick="quickQuery('KR','BT21 쇼츠')">BT21 공식</span>
+      <span class="chip" onclick="quickQuery('JP','ちいかわ ショート')">🇯🇵 ちいかわ(치이카와)</span>
+      <span class="chip" onclick="quickQuery('JP','おぱんちゅうさぎ ショート')">🇯🇵 오판츄우사기</span>
+      <span class="chip" onclick="quickQuery('EN','Chikn Nuggit shorts')">🇺🇸 Chikn Nuggit</span>
     </div>
 
     <div class="filter-bar">
@@ -187,11 +188,18 @@
   <section id="tab-story" class="tab">
     <div class="controls">
       <div class="field" style="flex:1">
-        <label>아티스트 · 소속사 · 키워드 (공개정보 RSS 검색)</label>
-        <input id="storyQuery" class="wide" value="폰드메이커스 굿덕 터치드 유다빈밴드 롤링쿼츠 팬덤" />
+        <label>아티스트 · 소속사 · 키워드 (공개정보 RSS 검색 · 여러 단어 자동 OR 지원)</label>
+        <input id="storyQuery" class="wide" value="폰드메이커스 OR 굿덕 OR 터치드 OR 유다빈밴드 OR 롤링쿼츠" />
       </div>
       <button class="primary" id="btnStory" onclick="runStory()">공개 스토리 소스 추출</button>
       <button class="success" id="btnSaveStories" onclick="saveStoriesToDb()" disabled>💾 통과 카드 Supabase 저장</button>
+    </div>
+    <div class="chips">
+      <span class="meta" style="font-weight:700">추천 스토리 칩:</span>
+      <span class="chip" onclick="quickStory('폰드메이커스 OR 굿덕')">폰드메이커스·굿덕</span>
+      <span class="chip" onclick="quickStory('터치드 OR 유다빈밴드')">터치드·유다빈밴드</span>
+      <span class="chip" onclick="quickStory('롤링쿼츠 OR 카디 OR 캔트비블루')">롤링쿼츠·카디·캔트비블루</span>
+      <span class="chip" onclick="quickStory('캐릭터 IP 팝업스토어 굿즈')">캐릭터 IP 팝업·굿즈</span>
     </div>
     <div class="status" id="storyStatus">공개 보도자료·뉴스 RSS에서 팬덤·소속사·아티스트 3자 만족 소스를 필터링합니다.</div>
     <div id="storyCards" class="story-box"></div>
@@ -238,9 +246,9 @@ const SB_URL = 'https://vbduzvnxhmljlvuwayky.supabase.co';
 const SB_KEY = 'sb_publishable_ObtEbQ7ehBM9-9KzUT5WKg_NLEPi7SA';
 
 const PRESET_QUERIES = {
-  enter_fandom: '아이돌 캐릭터 애니메이션',
-  brand_mascot: '잔망루피 벨리곰 춘식이 캐릭터',
-  original_goods: '캐릭터 애니메이션 쇼츠',
+  enter_fandom: '아이돌 캐릭터 쇼츠',
+  brand_mascot: '잔망루피 쇼츠',
+  original_goods: '빵빵이의 일상 쇼츠',
   ai_surge: '귀여운 캐릭터 쇼츠 애니메이션'
 };
 
@@ -268,6 +276,10 @@ function quickQuery(region, q) {
   document.getElementById('trendRegion').value = region;
   document.getElementById('trendQuery').value = q;
   runTrend();
+}
+function quickStory(q) {
+  document.getElementById('storyQuery').value = q;
+  runStory();
 }
 
 async function sbFetch(path, opts = {}) {
@@ -308,13 +320,15 @@ async function runTrend() {
         max_candidates: 20
       })
     });
-    const d = await r.json();
+    const rawText = await r.text();
+    let d;
+    try { d = JSON.parse(rawText); } catch { throw new Error(`서버 응답 오류 (HTTP ${r.status}): ${rawText.slice(0, 100)}`); }
     if (d.error) throw new Error(d.error);
     const manuals = ALL_VIDEOS.filter(v => v.source_plugin === 'manual');
     const scanned = d.all_videos || [];
     const seen = new Set(manuals.map(m => m.id));
     ALL_VIDEOS = [...manuals, ...scanned.filter(v => !seen.has(v.id))];
-    st.textContent = `✅ 총 ${scanned.length}편 스캔 완료 (${d.region}) — 실시간 필터로 추려서 체크 후 Supabase에 저장하세요!`;
+    st.textContent = `✅ ${d.note || `총 ${scanned.length}편 스캔 완료`} (${d.region}) — 필터로 추려서 체크 후 Supabase에 저장하세요!`;
     applyFilters();
   } catch (e) { st.textContent = '❌ 오류: ' + e.message; }
   finally { btn.disabled = false; }
@@ -452,7 +466,7 @@ async function saveSelectedToDb() {
   const q = document.getElementById('trendQuery').value;
   const rows = arr.map(v => ({
     video_id: v.id, title: v.title, channel: v.channel, channel_url: v.channel_url || '',
-    url: v.url, upload_date: v.upload_date || '', days_elapsed: v.days_elapsed || 1,
+    url: v.url, upload_date: v.upload_date || '', days_elapsed: Math.max(1, Math.round(v.days_elapsed || 1)),
     views: v.views || 0, subscribers: v.subscribers || 0, duration_sec: v.duration_sec || 0,
     vph: v.vph || 0, outlier_ratio: v.outlier_ratio || 0, surge_score: v.surge_score || 0,
     preset_id: v.preset_id || 'enter_fandom', region: v.region || 'KR', query: q, selected: true
@@ -475,7 +489,9 @@ async function runStory() {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({ query: document.getElementById('storyQuery').value })
     });
-    const d = await r.json();
+    const rawText = await r.text();
+    let d;
+    try { d = JSON.parse(rawText); } catch { throw new Error(`서버 응답 오류 (HTTP ${r.status}): ${rawText.slice(0, 100)}`); }
     if (d.error) throw new Error(d.error);
     LAST_STORIES = d.cards || [];
     document.getElementById('btnSaveStories').disabled = !LAST_STORIES.length;
@@ -555,7 +571,7 @@ async function loadRawFrames(vid) {
         <tr>
           <td>${f.frame_no}</td>
           <td><b>${esc(f.time_label)}</b><br/><span class="meta">${esc(f.interval_label)}</span></td>
-          <td>${f.image_url ? `<img class="frame-thumb" src="${esc(f.image_url)}" loading="lazy" />` : '-'}</td>
+          <td>${f.image_url ? `<img class="frame-thumb" src="${esc(f.image_url)}" referrerpolicy="no-referrer" loading="lazy" />` : '-'}</td>
           <td>${esc(f.script_orig)}</td>
           <td>${esc(f.script_ko)}</td>
           <td>${esc(f.sponsorblock)}</td>
@@ -593,6 +609,7 @@ async function saveMemo(vid, memo) {
 }
 
 checkDb();
+runTrend();
 </script>
 </body>
 </html>

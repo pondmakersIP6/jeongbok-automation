@@ -91,19 +91,39 @@ function extractTag(block, tag) {
   return m ? unescapeXml(m[1]) : '';
 }
 
+async function fetchRss(query) {
+  const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=ko&gl=KR&ceid=KR:ko`;
+  const r = await fetch(rssUrl, {
+    signal: AbortSignal.timeout(8000),
+    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
+  });
+  if (!r.ok) return [];
+  const xml = await r.text();
+  return xml.match(/<item>[\s\S]*?<\/item>/g) || [];
+}
+
 export default async function handler(req, res) {
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    const query = (body.query || req.query.q || '폰드메이커스 굿덕 터치드 유다빈밴드 롤링쿼츠 팬덤').trim();
-    const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=ko&gl=KR&ceid=KR:ko`;
-    const r = await fetch(rssUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-    const xml = await r.text();
+    const rawQuery = (body.query || req.query?.q || '폰드메이커스 OR 굿덕 OR 터치드 OR 유다빈밴드 OR 롤링쿼츠').trim();
 
-    const items = xml.match(/<item>[\s\S]*?<\/item>/g) || [];
+    let effectiveQuery = rawQuery;
+    let items = await fetchRss(effectiveQuery);
+
+    // If user typed space-separated keywords without OR and got < 3 results, auto-convert to OR
+    if (items.length < 3 && !/\bOR\b/i.test(rawQuery)) {
+      const tokens = rawQuery.split(/[\s,]+/).map(x => x.trim()).filter(x => x.length >= 2);
+      if (tokens.length >= 2) {
+        effectiveQuery = tokens.join(' OR ');
+        const orItems = await fetchRss(effectiveQuery);
+        if (orItems.length > items.length) items = orItems;
+      }
+    }
+
     const cards = [];
     let safe_count = 0, caution_count = 0, blocked_count = 0;
 
-    for (const block of items.slice(0, 12)) {
+    for (const block of items.slice(0, 15)) {
       const title = extractTag(block, 'title');
       if (!title) continue;
       const url = extractTag(block, 'link');
@@ -114,11 +134,19 @@ export default async function handler(req, res) {
       else if (v.risk_level === 'caution') caution_count++;
       else blocked_count++;
 
-      cards.push({ title, source, pub_date, url, query, ...v });
+      cards.push({ title, source, pub_date, url, query: rawQuery, ...v });
     }
 
-    res.status(200).json({ query, total_found: cards.length, safe_count, caution_count, blocked_count, cards });
+    res.status(200).json({
+      query: rawQuery,
+      effective_query: effectiveQuery,
+      total_found: cards.length,
+      safe_count,
+      caution_count,
+      blocked_count,
+      cards
+    });
   } catch (e) {
-    res.status(500).json({ error: String(e.message || e) });
+    res.status(200).json({ error: String(e.message || e), total_found: 0, safe_count: 0, caution_count: 0, blocked_count: 0, cards: [] });
   }
 }
